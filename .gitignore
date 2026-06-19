@@ -1,0 +1,60 @@
+# Virtual Environment
+clean_env/
+venv/
+env/
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables
+.env
+
+# IDE files
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Build files
+build/
+dist/
+*.egg-info/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Test cache
+.pytest_cache/
+
+# Coverage
+.coverage
+htmlcov/
+
+# Temporary files
+*.tmp
+*.temp
+
+# Generated PDFs
+*.pdf
+
+# Generated audio files
+*.wav
+*.mp3
+
+# SQLite database (if used)
+*.db
+
+# Model cache (if any)
+.cache/
+
+
+
+.gradio/
