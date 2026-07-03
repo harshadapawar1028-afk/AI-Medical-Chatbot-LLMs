@@ -58,3 +58,31 @@ htmlcov/
 
 
 .gradio/
+
+# Chat history
+chat_history.json
+
+# Debug files
+*_debug.txt
+
+# Zip files
+*.zip
+
+# Voice reports
+voice_reports/
+
+# Temporary image
+pimple_on_face_treatment_5de066a841.webp
+
+# Generated reports
+medical_report.pdf
+*.pdf
+
+# Generated voice
+voice_reports/
+*.wav
+*.mp3
+
+# Temporary outputs
+chat_history.json
+*_debug.txt
