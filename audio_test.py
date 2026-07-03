@@ -1,22 +1,20 @@
 import gradio as gr
 
-def test(audio):
-    print("TYPE:", type(audio))
-    print("VALUE:", audio)
+def show_audio(audio):
+    print("Received:", audio)
     return str(audio)
 
 with gr.Blocks() as demo:
-    mic = gr.Audio(
-        sources=["microphone"],
-        type="filepath"
+    audio = gr.Audio(
+        sources="microphone",
+        type="filepath",
+        format="wav",
+        label="Record Audio"
     )
 
+    btn = gr.Button("Submit")
     output = gr.Textbox()
 
-    mic.change(
-        test,
-        inputs=mic,
-        outputs=output
-    )
+    btn.click(show_audio, inputs=audio, outputs=output)
 
-demo.launch()
+demo.launch(debug=True)

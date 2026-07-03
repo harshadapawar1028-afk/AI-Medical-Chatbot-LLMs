@@ -103,5 +103,30 @@ Open either of the links in your browser to start using the medical chatbot!
 ├── chat_memory.py          # Session memory helper functions
 ├── chat_history.json       # Persisted conversations
 ├── voice_reports/          # Folder containing generated audio responses
+├── pimple_on_face_treatment_5de066a841.webp # Localized test image
 └── .env                    # Environment variables (API Keys)
+```
+
+---
+
+## ☁️ OneDrive Compatibility & Sync Warning
+
+### 🔍 What we fixed:
+Previously, the standalone developer test in `brain_of_the_doctor.py` had a hardcoded file path pointing to a user-specific OneDrive directory: `C:\Users\LENOVO\OneDrive\pimple_on_face_treatment_5de066a841.webp`.
+We have resolved this by:
+1. Copying the test image directly into the workspace repository (`pimple_on_face_treatment_5de066a841.webp`).
+2. Updating the codebase to dynamically resolve the image path relative to the script directory using `os.path`.
+
+This ensures the **AI Medical Chatbot is fully self-contained** and does not crash or depend on external OneDrive directories.
+
+### ⚠️ IMPORTANT Reminder for OneDrive Users:
+If you run Python applications or compile virtual environments (`venv`) inside a OneDrive-synced folder (such as `Desktop` or `Documents` on Windows), OneDrive may continuously sync the generated files (like package binaries in `venv` or audio outputs in `voice_reports/`). 
+
+This syncing process **does not affect the chatbot's internal logic**, but it can sometimes cause:
+* **File lock warnings** or permission errors (if OneDrive tries to sync a file while Python is writing to it).
+* **Performance drops** due to OneDrive background sync activity.
+
+**Recommendations:**
+1. **Keep it local:** If you encounter sync errors or lags, move the project folder out of OneDrive to a local path (e.g. `C:\AI Medical Chatbot\`).
+2. **Exclude venv:** If you must keep it in OneDrive, consider pausing OneDrive sync while developing or configure OneDrive to "Always keep on this device" for this folder to prevent online-only files from causing latency.
 ```

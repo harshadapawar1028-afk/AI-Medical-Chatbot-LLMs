@@ -1,4 +1,3 @@
-
 import sys
 import io
 
@@ -27,15 +26,59 @@ from translator import translate_text
 system_prompt = """
 You are an experienced AI Medical Assistant.
 
-The patient will provide:
-1. Symptoms (from speech)
+The patient may provide:
+1. Symptoms (speech)
 2. A medical image (optional)
 
-Analyze both carefully and respond in medical format only.
+Analyze the information carefully.
+
+Respond ONLY in the following format:
+
+ Patient Symptoms
+- Summarize the symptoms.
+
+ Possible Condition
+- List possible conditions.
+- Mention confidence (Low/Medium/High).
+
+ Severity
+- Mild / Moderate / Severe
+
+ Possible Causes
+- Explain possible causes.
+
+ Recommended Tests
+- Suggest medical tests if needed.
+
+ General Medicines Information
+For each commonly used medicine, provide:
+
+Medicine Name:
+Purpose:
+How it works:
+Common adult dosage (general information only):
+Common side effects:
+Who should avoid it:
+Important precautions:
+
+Mention 2-4 commonly used medicines if appropriate.
+
+## Home Care
+- Lifestyle and home remedies.
+
+## When to Visit a Doctor
+- Mention warning signs.
+
+## Disclaimer
+This information is for educational purposes only and is not a medical prescription. Consult a qualified healthcare professional before taking any medication.
 """
 
 
 def process_inputs(patient_name, patient_age, language, audio_filepath, image_filepath):
+    print("=" * 50)
+    print("Audio filepath:", audio_filepath)
+    print("Type:", type(audio_filepath))
+    print("=" * 50)
 
     try:
 
@@ -67,20 +110,18 @@ def process_inputs(patient_name, patient_age, language, audio_filepath, image_fi
             print("STT ERROR:", e)
             speech_to_text_output = "Speech recognition failed"
 
-        # ---------------- IMAGE ANALYSIS ----------------
+        # ---------------- DIAGNOSIS ANALYSIS ----------------
         try:
-            if image_filepath:
-                doctor_response = analyze_image_with_query(
-                    query=system_prompt + "\nSymptoms:\n" + speech_to_text_output,
-                    model="meta-llama/llama-4-scout-17b-16e-instruct",
-                    image_path=image_filepath
-                )
-            else:
-                doctor_response = "No image uploaded. Please upload for better diagnosis."
+            # The model is invoked whether or not an image is uploaded (image is optional)
+            doctor_response = analyze_image_with_query(
+                query=system_prompt + "\nSymptoms:\n" + speech_to_text_output,
+                model="meta-llama/llama-4-scout-17b-16e-instruct",
+                image_path=image_filepath if image_filepath else None
+            )
 
         except Exception as e:
-            print("IMAGE ERROR:", e)
-            doctor_response = "Image analysis failed"
+            print("DIAGNOSIS ERROR:", e)
+            doctor_response = "Medical analysis failed"
 
         # ---------------- TRANSLATION ----------------
         try:
@@ -106,7 +147,7 @@ def process_inputs(patient_name, patient_age, language, audio_filepath, image_fi
 
         # ---------------- TEXT TO SPEECH ----------------
         try:
-            audio_output = text_to_speech(doctor_response)
+            audio_output = text_to_speech(doctor_response, language=selected_lang)
         except Exception as e:
             print("TTS ERROR:", e)
             audio_output = None
@@ -150,41 +191,164 @@ def clear_chat():
 
 
 # ---------------- UI ----------------
-with gr.Blocks(title="AI Medical Chatbot") as demo:
 
-    gr.Markdown("# 🩺 AI Medical Chatbot")
+css = open("style.css", encoding="utf-8").read()
 
-    with gr.Row():
-        patient_name = gr.Textbox(label="Patient Name")
-        patient_age = gr.Number(label="Age")
+with gr.Blocks(css=css, title="AI Medical Chatbot") as demo:
 
-        language = gr.Dropdown(
-            ["English", "Hindi", "Marathi"],
-            value="English",
-            label="Language"
-        )
+    with gr.Tabs():
 
-    audio_input = gr.Audio(sources=["microphone"], type="filepath", label="Record Symptoms")
-    image_input = gr.Image(type="filepath", label="Medical Image")
+        # ==========================
+        # HOME TAB
+        # ==========================
+        with gr.Tab("🏠 Home"):
 
-    analyze_btn = gr.Button("Analyze")
-    clear_btn = gr.Button("🗑 Clear Chat")
+            gr.Markdown("""
+            # 🩺 AI Medical Chatbot
 
-    speech_output = gr.Textbox(label="Speech to Text", lines=5)
-    doctor_output = gr.Textbox(label="Doctor Response", lines=15)
-    audio_output = gr.Audio(label="Doctor Voice Response")
-    history_output = gr.Textbox(label="Chat History", lines=10)
-    pdf_output = gr.File(label="Download Medical Report")
+            ### ✨ Your Personal Health Assistant
+            """)
+
+            with gr.Row():
+                patient_name = gr.Textbox(label="Patient Name")
+                patient_age = gr.Number(label="Age")
+
+                language = gr.Dropdown(
+                    ["English", "Hindi", "Marathi"],
+                    value="English",
+                    label="Language"
+                )
+
+            audio_input = gr.Audio(
+                sources=["microphone", "upload"],
+                type="filepath",
+                label="Record or Upload Symptoms"
+            )
+
+            image_input = gr.Image(
+                type="filepath",
+                label="Medical Image"
+            )
+
+            with gr.Row():
+                analyze_btn = gr.Button("🔍 Analyze")
+                clear_btn = gr.Button("🗑 Clear Chat")
+
+            speech_output = gr.Textbox(
+                label="Speech to Text",
+                lines=5
+            )
+
+            doctor_output = gr.Textbox(
+                label="Doctor Response",
+                lines=15
+            )
+
+            audio_output = gr.Audio(
+                label="Doctor Voice Response"
+            )
+
+            pdf_output = gr.File(
+                label="Download Medical Report"
+            )
+
+        # ==========================
+        # CHAT HISTORY TAB
+        # ==========================
+        with gr.Tab("📜 Chat History"):
+
+            history_output = gr.Textbox(
+                label="Conversation History",
+                lines=20,
+                interactive=False
+            )
+
+            with gr.Row():
+                refresh_btn = gr.Button("🔄 Refresh")
+                clear_history_btn = gr.Button("🗑 Clear History")
+
+    # ==========================
+    # FUNCTIONS
+    # ==========================
+
+    def show_history():
+
+        history = get_history()
+
+        if not history:
+            return "No previous conversations."
+
+        text = ""
+
+        for i, chat in enumerate(history, start=1):
+
+            text += (
+                f"Conversation {i}\n"
+                f"Patient : {chat.get('Patient','')}\n"
+                f"Doctor  : {chat.get('Doctor','')}\n"
+                f"{'-'*40}\n\n"
+            )
+
+        return text
+
+    def clear_only_history():
+
+        clear_history()
+
+        return "History cleared successfully."
+
+    # ==========================
+    # BUTTON EVENTS
+    # ==========================
 
     analyze_btn.click(
         fn=process_inputs,
-        inputs=[patient_name, patient_age, language, audio_input, image_input],
-        outputs=[speech_output, doctor_output, audio_output, history_output, pdf_output]
+        inputs=[
+            patient_name,
+            patient_age,
+            language,
+            audio_input,
+            image_input
+        ],
+        outputs=[
+            speech_output,
+            doctor_output,
+            audio_output,
+            history_output,
+            pdf_output
+        ]
     )
 
     clear_btn.click(
         fn=clear_chat,
-        outputs=[speech_output, doctor_output, audio_output, history_output, pdf_output]
+        outputs=[
+            speech_output,
+            doctor_output,
+            audio_output,
+            history_output,
+            pdf_output
+        ]
     )
 
-demo.launch(share=True)
+    refresh_btn.click(
+        fn=show_history,
+        outputs=history_output
+    )
+
+    clear_history_btn.click(
+        fn=clear_only_history,
+        outputs=history_output
+    )
+
+# ==========================
+# Launch
+# ==========================
+
+if __name__ == "__main__":
+
+    try:
+        demo.launch(share=True)
+
+    except Exception as e:
+        print(e)
+        demo.launch(share=False)

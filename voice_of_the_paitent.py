@@ -1,5 +1,5 @@
 import os
-import requests
+from groq import Groq
 
 
 def transcribe_with_groq(
@@ -8,43 +8,21 @@ def transcribe_with_groq(
     stt_model="whisper-large-v3",
     language="en"
 ):
-
     try:
-        url = "https://api.groq.com/openai/v1/audio/transcriptions"
+        if not audio_filepath or not os.path.exists(audio_filepath):
+            return f"STT Failed: Audio file not found at '{audio_filepath}'"
 
-        headers = {
-            "Authorization": f"Bearer {GROQ_API_KEY}"
-        }
+        client = Groq(api_key=GROQ_API_KEY)
 
         with open(audio_filepath, "rb") as audio_file:
-            files = {
-                "file": audio_file
-            }
-
-            data = {
-                "model": stt_model,
-                "language": language
-            }
-
-            response = requests.post(
-                url,
-                headers=headers,
-                files=files,
-                data=data
+            transcription = client.audio.transcriptions.create(
+                file=(os.path.basename(audio_filepath), audio_file.read()),
+                model=stt_model,
+                language=language
             )
 
-        print("GROQ STATUS:", response.status_code)
-        try:
-            # Safely print on Windows terminal by encoding as utf-8
-            print("GROQ RESPONSE:", response.text.encode('utf-8', errors='replace').decode('utf-8'))
-        except Exception:
-            pass
-
-        if response.status_code != 200:
-            return f"STT Failed: {response.text}"
-
-        return response.json().get("text", "No text returned")
+        return transcription.text
 
     except Exception as e:
         print("STT EXCEPTION:", str(e))
-        return f"Speech recognition error: {str(e)}"
+        return f"Speech recognition error: {str(e)}"

@@ -1,6 +1,10 @@
 import base64
 import os
 from groq import Groq
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
 
 # Initialize Groq client
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
@@ -27,18 +31,15 @@ def get_image_mime_type(image_path):
         return "image/jpeg"
 
 
-def analyze_image_with_query(query, model, image_path):
+def analyze_image_with_query(query, model, image_path=None):
     """
-    Analyze medical image with patient's symptoms.
+    Analyze medical symptoms (and optional image) with patient's query.
     """
-
-    encoded_image = encode_image(image_path)
-    mime_type = get_image_mime_type(image_path)
 
     medical_prompt = f"""
 You are an experienced AI Medical Assistant.
 
-The patient has provided symptoms and a medical image.
+The patient has provided symptoms and details.
 
 Patient Symptoms:
 {query}
@@ -74,24 +75,30 @@ Disclaimer:
 This is AI-generated information and is not a substitute for professional medical advice.
 """
 
+    content_list = [
+        {
+            "type": "text",
+            "text": medical_prompt
+        }
+    ]
+
+    if image_path:
+        encoded_image = encode_image(image_path)
+        mime_type = get_image_mime_type(image_path)
+        content_list.append({
+            "type": "image_url",
+            "image_url": {
+                "url": f"data:{mime_type};base64,{encoded_image}"
+            }
+        })
+
     chat_completion = client.chat.completions.create(
         model=model,
         max_tokens=600,
         messages=[
             {
                 "role": "user",
-                "content": [
-                    {
-                        "type": "text",
-                        "text": medical_prompt
-                    },
-                    {
-                        "type": "image_url",
-                        "image_url": {
-                            "url": f"data:{mime_type};base64,{encoded_image}"
-                        }
-                    }
-                ]
+                "content": content_list
             }
         ]
     )
@@ -110,7 +117,9 @@ Pimples on face with redness and pain.
 
     model = "meta-llama/llama-4-scout-17b-16e-instruct"
 
-    image_path = r"C:\Users\LENOVO\OneDrive\pimple_on_face_treatment_5de066a841.webp"
+    # Use relative path to avoid dependency on absolute OneDrive folders
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    image_path = os.path.join(current_dir, "pimple_on_face_treatment_5de066a841.webp")
 
     result = analyze_image_with_query(
         query=test_query,
